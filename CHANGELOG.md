@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-alpha.3](https://github.com/grdsdev/sdk-3303-release-test/compare/v1.0.0-alpha.2...v1.0.0-alpha.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* second change ([a1dd76b](https://github.com/grdsdev/sdk-3303-release-test/commit/a1dd76b15f5329dea95e449a1a85377bafa8f3e1))
+
 ## [1.0.0-alpha.2](https://github.com/grdsdev/sdk-3303-release-test/compare/v1.0.0-alpha.1...v1.0.0-alpha.2) (2026-12-03)
 
 
