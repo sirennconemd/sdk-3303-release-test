@@ -1,0 +1,72 @@
+# Mirrors supabase-swift typegen-binaries.yml: two build jobs, then a publish job with the same
+# checksum, attest, upload and publish steps. The builds make dummy archives.
+name: assets
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        name: [macos-universal, linux-x86_64]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+      - name: Package
+        run: |
+          mkdir out && cp version.txt out/supabase-typegen
+          tar -czf supabase-typegen-${{ matrix.name }}.tar.gz -C out supabase-typegen
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: supabase-typegen-${{ matrix.name }}
+          path: supabase-typegen-${{ matrix.name }}.tar.gz
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: supabase-typegen-*
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          sha256sum supabase-typegen-macos-universal.tar.gz supabase-typegen-linux-x86_64.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            supabase-typegen-macos-universal.tar.gz
+            supabase-typegen-linux-x86_64.tar.gz
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY"
+          supabase-typegen-macos-universal.tar.gz supabase-typegen-linux-x86_64.tar.gz SHA256SUMS
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
